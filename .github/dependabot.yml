@@ -1,20 +1,21 @@
 version: 2
+
+# One pull request a month with all updates
+multi-ecosystem-groups:
+  monthly:
+    schedule:
+      interval: monthly
+
 updates:
   - package-ecosystem: pip
     directory: /
-    schedule:
-      interval: weekly
-      day: monday
-    labels:
-      - dependencies
+    patterns: ["*"]
+    multi-ecosystem-group: monthly
 
   - package-ecosystem: npm
     directory: /frontend
-    schedule:
-      interval: weekly
-      day: monday
-    labels:
-      - dependencies
+    patterns: ["*"]
+    multi-ecosystem-group: monthly
     ignore:
       # typescript-eslint does not support TypeScript 7 yet
       - dependency-name: typescript
@@ -25,8 +26,5 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: weekly
-      day: monday
-    labels:
-      - dependencies
+    patterns: ["*"]
+    multi-ecosystem-group: monthly
