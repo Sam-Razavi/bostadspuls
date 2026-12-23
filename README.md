@@ -8,6 +8,17 @@
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
+![Municipality table with average house prices, yearly change and price in yearly incomes](docs/screenshot.png)
+
+## What you can look up
+
+- **Your municipality:** house and holiday home prices in all 290, next to the county and Sweden.
+- **Price map:** by county or municipality.
+- **Trends:** houses since 1981 and apartments since 2000, with the change from a year earlier.
+- **Affordability:** prices in years of local income, and mortgage interest as a share of income.
+
+## How it works
+
 ```mermaid
 flowchart LR
     SCB[SCB open API] -->|httpx + Polars| RAW[(DuckDB raw)]
@@ -19,7 +30,7 @@ flowchart LR
 
 ## Quick start
 
-Requires Python 3.12+ and Node 20+.
+Requires Python 3.12+ and Node 22.18+ (or 24.11+).
 
 ```bash
 python -m venv .venv
@@ -41,7 +52,7 @@ Checks: `pytest`, `ruff check .`, and `npm run lint:ci` / `npm run build` in `fr
 
 ## Data
 
-| Property type | Period | From | SCB table |
+| Data | Period | From | SCB table |
 |---|---|---|---|
 | Houses | Quarterly | 1998 | `FastprisPSRegKv` |
 | Houses and holiday homes | Yearly | 1981 | `FastprisSHRegionAr` |
@@ -51,11 +62,14 @@ Checks: `pytest`, `ruff check .`, and `npm run lint:ci` / `npm run build` in `fr
 
 Yearly house and holiday home prices and incomes cover Sweden, all 21 counties and all 290 municipalities. Apartment prices and quarterly figures stop at counties.
 
-Prices are **average sale prices**, not price per m², which these tables don't include. The average also moves with the mix of homes sold, not only with the market. Median prices exist for apartments only.
+### Reading the figures
 
-Affordability compares the average price with **one** median income before tax. The interest measure assumes a loan for 85% of the price at that year's average rate, without repayments or the tax deduction (`loan_share` in `transform/dbt_project.yml`).
+- Prices are **average sale prices**, not price per m², which these tables don't include. The average also moves with the mix of homes sold, not only with the market. Median prices exist for apartments only.
+- Prices are **not adjusted for inflation**, so long-term increases look larger than they are in real terms.
+- Yearly change and affordability are left out where there were **fewer than 10 sales**.
+- Affordability compares the average price with **one** median income before tax. The interest measure assumes a loan for 85% of the price at that year's average rate, without repayments or the tax deduction (`loan_share` in `transform/dbt_project.yml`).
 
-County borders are derived from SCB's RegSO 2025 open geodata and simplified.
+County and municipality borders are derived from SCB's RegSO 2025 open geodata and simplified.
 
 ## API
 
@@ -81,10 +95,7 @@ The published dashboard is a static site: `python -m app.export` writes the API'
 | `api/` | FastAPI |
 | `frontend/` | Vue 3 dashboard |
 | `orchestration/` | Optional Dagster project with the same steps |
-
-## Not active
-
-The project was first designed around Booli listings in BigQuery. That code is kept but unused: `booli.py`, `bigquery.py`, `quality/` (Soda), and the dbt models disabled in `dbt_project.yml`. The Docker files also still describe that setup.
+| `docs/` | [Architecture](docs/architecture.md) and [deployment](docs/deployment.md) |
 
 ## License
 

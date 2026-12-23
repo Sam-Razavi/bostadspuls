@@ -10,6 +10,10 @@ All notable changes to this project are documented here.
 - The dashboard shows average sale prices instead of price per m², and headline figures for Sweden
 - `/trends` and `/regions` filter by property type; `/compare` and `/property-types` are merged into them
 - API tests run against a real dbt build of recorded SCB responses
+- Pinia 4, Vue Router 5 and Node 24 in CI; the frontend now needs Node 22.18 or newer
+
+### Removed
+- The unused Booli and BigQuery code, Soda checks, disabled dbt models and Docker files
 
 ### Added
 - House and holiday home prices for all 290 municipalities: table, map and a page for each
