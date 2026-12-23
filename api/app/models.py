@@ -41,6 +41,11 @@ class TrendPoint(Region):
     median_price_sek: float | None
     prior_year_avg_price_sek: float | None
     yoy_pct_change: float | None
+    # Yearly rows only
+    median_income_sek: float | None
+    mortgage_rate_pct: float | None
+    price_to_income: float | None
+    interest_pct_of_income: float | None
 
 
 class RegionSummary(Region):
@@ -50,5 +55,7 @@ class RegionSummary(Region):
     avg_price_sek: float
     median_price_sek: float | None
     yoy_pct_change: float | None
+    price_to_income: float | None
+    price_to_income_year: int | None
     price_rank: int
     sales_rank: int

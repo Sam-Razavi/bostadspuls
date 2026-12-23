@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: stg_scb__incomes
+    description: "Median yearly income before tax, ages 20-64. Grain: region_code, year."
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [region_code, year]
+    columns:
+      - name: median_income_sek
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 50000
+                max_value: 2000000
+  - name: stg_scb__mortgage_rates
+    description: "Average interest rate on new mortgages. Grain: year."
+    columns:
+      - name: year
+        tests: [unique, not_null]
+      - name: mortgage_rate_pct
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 20

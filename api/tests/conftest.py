@@ -14,7 +14,15 @@ import pytest
 from app.config import settings
 from app.limiter import limiter
 from app.main import app
-from bostadspuls_ingest.scb import SALES_TABLES, parse_regions, parse_sales
+from bostadspuls_ingest.scb import (
+    INCOME_PATH,
+    MORTGAGE_PATH,
+    SALES_TABLES,
+    parse_incomes,
+    parse_mortgage_rates,
+    parse_regions,
+    parse_sales,
+)
 from bostadspuls_ingest.warehouse import load_raw
 from fastapi.testclient import TestClient
 
@@ -33,6 +41,8 @@ def warehouse(tmp_path_factory) -> Path:
             "scb_property_sales": pl.concat(
                 parse_sales(t, responses[t.path]) for t in SALES_TABLES
             ),
+            "scb_incomes": parse_incomes(responses[INCOME_PATH]),
+            "scb_mortgage_rates": parse_mortgage_rates(responses[MORTGAGE_PATH]),
         },
         path,
     )

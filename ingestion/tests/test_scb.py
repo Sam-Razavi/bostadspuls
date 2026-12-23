@@ -82,3 +82,19 @@ def test_empty_result_does_not_wipe_warehouse(tmp_path):
 def test_county_maps_are_complete():
     assert len(COUNTY_CODE_MAP) == 21
     assert set(COUNTY_CODE_MAP.values()) == set(COUNTY_NAMES)
+
+
+def test_parse_incomes():
+    df = scb.parse_incomes(RESPONSES[scb.INCOME_PATH])
+    assert df.schema == {
+        "region_code": pl.String,
+        "year": pl.Int32,
+        "median_income_ksek": pl.Float64,
+    }
+    assert {"SE", "SE-AB", "0180"} <= set(df["region_code"])
+
+
+def test_parse_mortgage_rates():
+    df = scb.parse_mortgage_rates(RESPONSES[scb.MORTGAGE_PATH])
+    assert len(df) == 24
+    assert str(df["month"].min()) == "2024-01-01"

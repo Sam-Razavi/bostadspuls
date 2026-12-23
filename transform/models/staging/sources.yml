@@ -14,6 +14,12 @@ sources:
       - name: scb_property_sales
         description: "One row per region, property type and period. Prices in thousand SEK."
 
+      - name: scb_incomes
+        description: "Median yearly income before tax, ages 20-64, thousand SEK, per region."
+
+      - name: scb_mortgage_rates
+        description: "Average rate on new and renegotiated household mortgages, per month."
+
   - name: raw_booli
     schema: bostadspuls_raw
     description: "Raw Booli sold listings (dormant)."

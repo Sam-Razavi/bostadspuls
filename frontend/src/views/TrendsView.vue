@@ -2,7 +2,7 @@
   <div>
     <h1 class="text-2xl font-bold text-gray-800 mb-2">Price Trends</h1>
     <p class="text-sm text-gray-500 mb-4">Average sale price over time.</p>
-    <FilterBar trends @change="store.fetchTrends" />
+    <FilterBar period region @change="store.fetchTrends" />
     <ErrorAlert v-if="store.error" :message="store.error" :on-retry="store.fetchTrends" />
     <LoadingSpinner v-else-if="store.loading" />
     <EmptyState v-else-if="!store.trends.length" title="No data for this selection" />

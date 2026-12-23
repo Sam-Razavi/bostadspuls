@@ -1,6 +1,6 @@
 # Bostadspuls
 
-**Swedish housing prices by county, since 1981.** Open data from Statistics Sweden (SCB), transformed with dbt in DuckDB, and shown in a Vue dashboard. No cloud account, API key or running cost.
+**Swedish housing prices by county and municipality, since 1981.** Open data from Statistics Sweden (SCB), transformed with dbt in DuckDB, and shown in a Vue dashboard. No cloud account, API key or running cost.
 
 [![CI](https://github.com/Sam-Razavi/bostadspuls/actions/workflows/ci.yml/badge.svg)](https://github.com/Sam-Razavi/bostadspuls/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
@@ -44,8 +44,14 @@ Checks: `pytest`, `ruff check .`, and `npm run lint:ci` / `npm run build` in `fr
 | Houses | Quarterly | 1998 | `FastprisPSRegKv` |
 | Houses and holiday homes | Yearly | 1981 | `FastprisSHRegionAr` |
 | Apartments (bostadsrätter) | Yearly | 2000 | `FastprisBRFRegionAr` |
+| Median income, ages 20–64 | Yearly | 1999 | `SamForvInk1` |
+| Rate on new mortgages | Monthly | 2005 | `RantaT04N` |
+
+Yearly house and holiday home prices and incomes cover Sweden, all 21 counties and all 290 municipalities. Apartment prices and quarterly figures stop at counties.
 
 Prices are **average sale prices**, not price per m², which these tables don't include. The average also moves with the mix of homes sold, not only with the market. Median prices exist for apartments only.
+
+Affordability compares the average price with **one** median income before tax. The interest measure assumes a loan for 85% of the price at that year's average rate, without repayments or the tax deduction (`loan_share` in `transform/dbt_project.yml`).
 
 County borders are derived from SCB's RegSO 2025 open geodata and simplified.
 
@@ -54,11 +60,11 @@ County borders are derived from SCB's RegSO 2025 open geodata and simplified.
 | Path | Returns |
 |---|---|
 | `/trends?property_type=&period_type=&region_code=` | Prices, sales and year-over-year change over time |
-| `/regions?property_type=` | Counties ranked by price, latest full year |
-| `/regions/{region_code}` | One county, per property type |
+| `/regions?level=&property_type=` | Counties or municipalities ranked by price, latest full year |
+| `/regions/{region_code}` | One county or municipality, per property type |
 | `/health`, `/metrics` | Health check, Prometheus metrics |
 
-`region_code` is ISO 3166-2 (`SE-AB`), or `SE` for the whole country.
+`region_code` is `SE` for the whole country, ISO 3166-2 for a county (`SE-AB`), or SCB's code for a municipality (`0180`). Yearly rows in `/trends` include affordability: the price in years of local median income, and mortgage interest as a share of that income.
 
 ## Hosting
 

@@ -12,6 +12,8 @@ All notable changes to this project are documented here.
 - API tests run against a real dbt build of recorded SCB responses
 
 ### Added
+- House and holiday home prices for all 290 municipalities: table, map and a page for each
+- Affordability: prices compared with local median incomes and mortgage rates
 - Static export and a GitHub Pages workflow that refreshes the data weekly, replacing Railway and Cloudflare
 
 ### Fixed

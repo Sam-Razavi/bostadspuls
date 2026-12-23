@@ -24,6 +24,12 @@
 
       <h2 class="text-lg font-semibold text-gray-800 mb-2">House prices</h2>
       <EChart :option="priceChart" height="420px" />
+
+      <h2 class="text-lg font-semibold text-gray-800 mt-8">House prices in yearly incomes</h2>
+      <p class="text-sm text-gray-500 mb-2">
+        Average price divided by the local median yearly income before tax, ages 20–64.
+      </p>
+      <EChart :option="incomeChart" height="420px" />
     </template>
   </div>
 </template>
@@ -39,7 +45,7 @@ import LoadingSpinner from "../components/LoadingSpinner.vue";
 import StatCard from "../components/StatCard.vue";
 import { useLoad } from "../composables/useLoad";
 import { countyName, PROPERTY_TYPES, SWEDEN } from "../constants";
-import { formatMkr, formatPct } from "../format";
+import { formatMkr, formatPct, formatYears } from "../format";
 
 const props = defineProps<{ code: string }>();
 
@@ -57,5 +63,14 @@ watch(() => props.code, load, { immediate: true });
 
 const priceChart = computed(() =>
   regionLineChart(data.value?.trends ?? [], trendPeriod, (p) => p.avg_price_sek, (v) => formatMkr(v, 1))
+);
+
+const incomeChart = computed(() =>
+  regionLineChart(
+    (data.value?.trends ?? []).filter((p) => p.median_income_sek !== null),
+    trendPeriod,
+    (p) => p.price_to_income,
+    formatYears
+  )
 );
 </script>

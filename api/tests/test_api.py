@@ -69,6 +69,30 @@ def test_no_yearly_change_from_a_handful_of_sales(client):
     assert few and all(r["yoy_pct_change"] is None for r in few)
 
 
+def test_affordability(client):
+    by_year = {r["period_start"][:4]: r for r in client.get("/trends?region_code=SE-AB").json()}
+    r = by_year["2024"]
+    assert r["price_to_income"] == pytest.approx(
+        r["avg_price_sek"] / r["median_income_sek"], abs=0.01
+    )
+    interest = 0.85 * r["avg_price_sek"] * r["mortgage_rate_pct"] / 100
+    assert r["interest_pct_of_income"] == pytest.approx(
+        interest / r["median_income_sek"] * 100, abs=0.1
+    )
+    # SCB publishes incomes a year after prices
+    assert by_year["2025"]["price_to_income"] is None
+
+
+def test_quarters_have_no_income_comparison(client):
+    rows = client.get("/trends?period_type=quarter&region_code=SE").json()
+    assert all(r["median_income_sek"] is None and r["mortgage_rate_pct"] is None for r in rows)
+
+
+def test_regions_use_latest_income_year(client):
+    rows = client.get("/regions?property_type=house").json()
+    assert {(r["year"], r["price_to_income_year"]) for r in rows} == {(2025, 2024)}
+
+
 def test_unknown_region(client):
     assert client.get("/regions/SE-ZZ").status_code == 404
 

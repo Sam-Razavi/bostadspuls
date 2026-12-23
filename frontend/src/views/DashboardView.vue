@@ -61,6 +61,7 @@ const cards = [
   { to: "/regions", title: "Regions", description: "Counties ranked by average price." },
   { to: "/map", title: "Map", description: "Prices by county or municipality." },
   { to: "/municipalities", title: "Municipalities", description: "Look up house prices in any of the 290." },
+  { to: "/affordability", title: "Affordability", description: "Prices compared with incomes and mortgage rates." },
   { to: "/distribution", title: "Distribution", description: "How county prices are spread." },
   { to: "/by-type", title: "By Type", description: "Houses, apartments and holiday homes compared." },
   { to: "/compare", title: "Compare", description: "Year-over-year price change." },

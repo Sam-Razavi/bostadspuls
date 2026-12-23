@@ -7,27 +7,26 @@
       @change="emit('change')"
     />
 
-    <template v-if="trends">
-      <ButtonGroup
-        v-model="store.periodType"
-        label="Period"
-        :options="periodOptions"
-        @change="emit('change')"
-      />
+    <ButtonGroup
+      v-if="period"
+      v-model="store.periodType"
+      label="Period"
+      :options="periodOptions"
+      @change="emit('change')"
+    />
 
-      <label class="flex flex-col gap-1">
-        <span class="text-xs font-medium text-gray-500 uppercase tracking-wide">Region</span>
-        <select
-          v-model="store.regionCode"
-          class="border border-gray-300 rounded px-3 py-1 text-sm"
-          @change="emit('change')"
-        >
-          <option :value="SWEDEN">Sweden</option>
-          <option value="">All counties</option>
-          <option v-for="c in COUNTIES" :key="c.code" :value="c.code">{{ c.name }}</option>
-        </select>
-      </label>
-    </template>
+    <label v-if="region" class="flex flex-col gap-1">
+      <span class="text-xs font-medium text-gray-500 uppercase tracking-wide">Region</span>
+      <select
+        v-model="store.regionCode"
+        class="border border-gray-300 rounded px-3 py-1 text-sm"
+        @change="emit('change')"
+      >
+        <option :value="SWEDEN">Sweden</option>
+        <option value="">All counties</option>
+        <option v-for="c in COUNTIES" :key="c.code" :value="c.code">{{ c.name }}</option>
+      </select>
+    </label>
 
     <slot />
   </div>
@@ -40,7 +39,7 @@ import { COUNTIES, PROPERTY_TYPES, SWEDEN } from "../constants";
 import { useHousingStore } from "../stores/housing";
 import ButtonGroup from "./ButtonGroup.vue";
 
-defineProps<{ trends?: boolean }>();
+defineProps<{ period?: boolean; region?: boolean }>();
 const emit = defineEmits<{ change: [] }>();
 const store = useHousingStore();
 

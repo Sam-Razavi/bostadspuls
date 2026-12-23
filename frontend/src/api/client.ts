@@ -19,6 +19,11 @@ export interface TrendPoint {
   median_price_sek: number | null;
   prior_year_avg_price_sek: number | null;
   yoy_pct_change: number | null;
+  /** The rest are set on yearly rows only. */
+  median_income_sek: number | null;
+  mortgage_rate_pct: number | null;
+  price_to_income: number | null;
+  interest_pct_of_income: number | null;
 }
 
 export interface RegionSummary {
@@ -32,6 +37,9 @@ export interface RegionSummary {
   avg_price_sek: number;
   median_price_sek: number | null;
   yoy_pct_change: number | null;
+  /** Incomes are published later than prices, so this can be for an earlier year. */
+  price_to_income: number | null;
+  price_to_income_year: number | null;
   price_rank: number;
   sales_rank: number;
 }

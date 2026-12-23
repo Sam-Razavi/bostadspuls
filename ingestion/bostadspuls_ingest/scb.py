@@ -76,6 +76,26 @@ SALES_TABLES = (
     ),
 )
 
+INCOME_PATH = "HE/HE0110/HE0110A/SamForvInk1"
+INCOME_QUERY = {
+    "Region": ["*"],
+    "Kon": ["1+2"],
+    "Alder": ["20-64"],
+    "Inkomstklass": ["TOT"],
+    "ContentsCode": ["HE0110J8"],  # median, thousand SEK
+    "Tid": ["*"],
+}
+
+MORTGAGE_PATH = "FM/FM5001/FM5001C/RantaT04N"
+MORTGAGE_QUERY = {
+    "Referenssektor": ["1"],  # all lenders
+    "Motpartssektor": ["2c"],  # households
+    "Avtal": ["0100"],  # new and renegotiated loans
+    "Rantebindningstid": ["1"],  # all fixation periods
+    "ContentsCode": ["000004ZW"],  # percent
+    "Tid": ["*"],
+}
+
 
 def _is_transient(exc: BaseException) -> bool:
     if isinstance(exc, httpx.HTTPStatusError):
@@ -183,6 +203,23 @@ def parse_sales(table: SalesTable, data: dict[str, Any]) -> pl.DataFrame:
     ).select(pl.col(name).cast(dtype) for name, dtype in SALES_SCHEMA.items())
 
 
+def parse_incomes(data: dict[str, Any]) -> pl.DataFrame:
+    """Median yearly income before tax, ages 20-64, per region."""
+    return parse_scb_response(data).select(
+        normalise_region(pl.col("Region")),
+        pl.col("Tid").cast(pl.Int32).alias("year"),
+        pl.col("HE0110J8").alias("median_income_ksek"),
+    )
+
+
+def parse_mortgage_rates(data: dict[str, Any]) -> pl.DataFrame:
+    """Average interest rate on new mortgages per month ("2026M10")."""
+    return parse_scb_response(data).select(
+        pl.col("Tid").str.to_date("%YM%m").alias("month"),
+        pl.col("000004ZW").alias("rate_pct"),
+    )
+
+
 def fetch_all() -> dict[str, pl.DataFrame]:
     """Fetch everything from SCB: one DataFrame per raw table."""
     with httpx.Client(timeout=60) as client:
@@ -191,5 +228,11 @@ def fetch_all() -> dict[str, pl.DataFrame]:
             "scb_regions": parse_regions(fetch_table(client, regions_source.path)),
             "scb_property_sales": pl.concat(
                 parse_sales(t, fetch_table(client, t.path, sales_query(t))) for t in SALES_TABLES
+            ),
+            "scb_incomes": parse_incomes(
+                fetch_table(client, INCOME_PATH, build_query(INCOME_QUERY))
+            ),
+            "scb_mortgage_rates": parse_mortgage_rates(
+                fetch_table(client, MORTGAGE_PATH, build_query(MORTGAGE_QUERY))
             ),
         }

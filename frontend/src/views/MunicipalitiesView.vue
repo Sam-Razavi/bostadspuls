@@ -2,7 +2,7 @@
   <div>
     <h1 class="text-2xl font-bold text-gray-800 mb-2">Municipalities</h1>
     <p class="text-sm text-gray-500 mb-4">
-      Average sale prices{{ data?.length ? `, ${data[0].year}` : "" }}. No yearly change is shown when either year had fewer than 10 sales.
+      Average sale prices{{ data?.length ? `, ${data[0].year}` : "" }}. “Yearly incomes” is the price in local median incomes{{ incomeYear ? `, ${incomeYear}` : "" }}. A dash means fewer than 10 sales.
     </p>
 
     <div class="flex flex-wrap items-end gap-6 mb-6 p-4 bg-white rounded-lg border border-gray-200">
@@ -64,6 +64,9 @@
               {{ r.yoy_pct_change === null ? "–" : formatPct(r.yoy_pct_change) }}
             </td>
             <td class="px-4 py-2 text-right tabular-nums">
+              {{ r.price_to_income === null ? "–" : r.price_to_income.toFixed(1) }}
+            </td>
+            <td class="px-4 py-2 text-right tabular-nums">
               {{ r.sales_count.toLocaleString("sv-SE") }}
             </td>
           </tr>
@@ -84,7 +87,12 @@ import { useLoad } from "../composables/useLoad";
 import { COUNTIES, countyName, MUNICIPAL_TYPES as TYPES } from "../constants";
 import { formatMkr, formatPct } from "../format";
 
-type SortKey = "region_name" | "avg_price_sek" | "yoy_pct_change" | "sales_count";
+type SortKey =
+  | "region_name"
+  | "avg_price_sek"
+  | "yoy_pct_change"
+  | "price_to_income"
+  | "sales_count";
 interface Column {
   key: SortKey;
   label: string;
@@ -95,6 +103,7 @@ const COLUMNS: Column[] = [
   { key: "region_name", label: "Municipality", numeric: false },
   { key: "avg_price_sek", label: "Average price", numeric: true },
   { key: "yoy_pct_change", label: "In a year", numeric: true },
+  { key: "price_to_income", label: "Yearly incomes", numeric: true },
   { key: "sales_count", label: "Sales", numeric: true },
 ];
 
@@ -122,6 +131,10 @@ function compare(a: RegionSummary, b: RegionSummary): number {
   const order = typeof x === "string" ? x.localeCompare(String(y), "sv") : x - Number(y);
   return descending.value ? -order : order;
 }
+
+const incomeYear = computed(
+  () => data.value?.find((r) => r.price_to_income_year !== null)?.price_to_income_year
+);
 
 const rows = computed(() => {
   const term = search.value.toLocaleLowerCase("sv");

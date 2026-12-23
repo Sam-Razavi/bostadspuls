@@ -9,3 +9,5 @@ export function formatPeriod(periodStart: string, periodType: PeriodType): strin
   const [year, month] = periodStart.split("-");
   return periodType === "year" ? year : `${year} Q${Math.ceil(Number(month) / 3)}`;
 }
+
+export const formatYears = (years: number) => `${years.toFixed(1)} years`;
