@@ -2,14 +2,14 @@
 
 from dagster import AssetSelection, ScheduleDefinition, define_asset_job
 
-ingestion_job = define_asset_job(
-    name="ingestion_job",
-    selection=AssetSelection.groups("ingestion"),
+refresh_job = define_asset_job(
+    name="refresh_job",
+    selection=AssetSelection.all(),
 )
 
-daily_schedule = ScheduleDefinition(
-    name="daily_ingestion_schedule",
-    cron_schedule="0 6 * * *",
-    job=ingestion_job,
+weekly_schedule = ScheduleDefinition(
+    name="weekly_refresh",
+    cron_schedule="0 6 * * 1",
+    job=refresh_job,
     execution_timezone="Europe/Stockholm",
 )

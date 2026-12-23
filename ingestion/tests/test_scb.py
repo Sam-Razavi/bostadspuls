@@ -1,75 +1,72 @@
-"""Unit tests for the SCB ingestion module."""
+"""SCB ingestion tests, run against responses recorded from the real API."""
 
 from __future__ import annotations
 
 import json
 import pathlib
 
+import httpx
 import polars as pl
 import pytest
-from bostadspuls_ingest.regions import COUNTY_CODE_MAP, add_county_name, add_region_code
-from bostadspuls_ingest.scb import parse_price_index, parse_scb_response
+from bostadspuls_ingest import scb
+from bostadspuls_ingest.regions import COUNTY_CODE_MAP, COUNTY_NAMES
+from bostadspuls_ingest.warehouse import load_sales
 
-FIXTURES = pathlib.Path(__file__).parent / "fixtures"
-
-
-@pytest.fixture()
-def price_index_data() -> dict:
-    return json.loads((FIXTURES / "scb_price_index.json").read_text())
+FIXTURE = pathlib.Path(__file__).parent / "fixtures" / "scb_sales.json"
+RESPONSES = json.loads(FIXTURE.read_text(encoding="utf-8"))
+QUARTERLY, YEARLY, APARTMENTS = scb.SALES_TABLES
 
 
-def test_parse_scb_response_returns_dataframe(price_index_data):
-    df = parse_scb_response(price_index_data)
-    assert isinstance(df, pl.DataFrame)
-    assert len(df) == 6
+def test_parse_quarterly_houses():
+    df = scb.parse_sales(QUARTERLY, RESPONSES[QUARTERLY.path])
+    row = df.row(by_predicate=(pl.col("region_code") == "SE-AB") & (pl.col("period") == "2025K1"),
+                 named=True)
+    assert row["county"] == "Stockholms län"
+    assert row["property_type"] == "house"
+    assert row["sales_count"] == 2140
+    assert row["avg_price_ksek"] == 6984
+    assert row["median_price_ksek"] is None
 
 
-def test_parse_scb_response_null_on_missing_value(price_index_data):
-    df = parse_scb_response(price_index_data)
-    val_col = [c for c in df.columns if c not in ("Region", "Tid", "region_code")][0]
-    nulls = df.filter(pl.col(val_col).is_null())
-    assert len(nulls) == 1
+def test_parse_splits_property_types():
+    df = scb.parse_sales(YEARLY, RESPONSES[YEARLY.path])
+    assert set(df["property_type"]) == {"house", "holiday_home"}
 
 
-def test_parse_price_index_typed_columns(price_index_data):
-    df = parse_price_index(price_index_data)
-    assert "price_index" in df.columns
-    assert df["price_index"].dtype == pl.Float64
-    assert "quarter" in df.columns
-    assert "region_code" in df.columns
+def test_parse_apartments_have_median():
+    df = scb.parse_sales(APARTMENTS, RESPONSES[APARTMENTS.path])
+    assert df["median_price_ksek"].null_count() == 0
 
 
-def test_parse_price_index_region_codes(price_index_data):
-    df = parse_price_index(price_index_data)
-    stockholm_rows = df.filter(pl.col("Region") == "0180")
-    assert all(rc == "SE-AB" for rc in stockholm_rows["region_code"].to_list() if rc is not None)
+def test_missing_values_become_null():
+    data = {
+        "columns": [
+            {"code": "Region", "type": "d"},
+            {"code": "Tid", "type": "t"},
+            {"code": "X", "type": "c"},
+        ],
+        "data": [{"key": ["00", "2025"], "values": [".."]}],
+    }
+    assert scb.parse_scb_response(data)["X"].to_list() == [None]
 
 
-def test_normalize_region_codes_unknown_prefix():
-    df = pl.DataFrame({"Region": ["9999", "0180"]})
-    result = add_region_code(df)
-    assert result["region_code"][0] is None
-    assert result["region_code"][1] == "SE-AB"
+def test_all_tables_share_one_schema():
+    for table in scb.SALES_TABLES:
+        assert dict(scb.parse_sales(table, RESPONSES[table.path]).schema) == scb.SALES_SCHEMA
 
 
-def test_add_county_name():
-    df = pl.DataFrame({"region_code": ["SE-AB", "SE-M", "SE-BD"]})
-    result = add_county_name(df)
-    assert "county_name" in result.columns
-    assert result["county_name"][0] == "Stockholms län"
-    assert result["county_name"][2] == "Norrbottens län"
+def test_bad_request_is_not_retried(respx_mock):
+    route = respx_mock.post(url__regex=".*").respond(400)
+    with httpx.Client() as client, pytest.raises(httpx.HTTPStatusError):
+        scb.fetch_table(QUARTERLY, client)
+    assert route.call_count == 1
 
 
-def test_county_code_map_complete():
+def test_empty_result_does_not_wipe_warehouse(tmp_path):
+    with pytest.raises(ValueError):
+        load_sales(pl.DataFrame(schema=scb.SALES_SCHEMA), tmp_path / "x.duckdb")
+
+
+def test_county_maps_are_complete():
     assert len(COUNTY_CODE_MAP) == 21
-
-
-def test_parse_scb_response_region_dtype(price_index_data):
-    """Region column must be String even when values look numeric (e.g. '0180')."""
-    df = parse_scb_response(price_index_data)
-    assert df["Region"].dtype == pl.String
-
-
-def test_parse_price_index_empty_data():
-    df = parse_price_index({"columns": [], "data": []})
-    assert df.is_empty()
+    assert set(COUNTY_CODE_MAP.values()) == set(COUNTY_NAMES)

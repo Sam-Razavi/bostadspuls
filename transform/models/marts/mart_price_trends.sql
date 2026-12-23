@@ -1,56 +1,22 @@
-{{
-  config(
-    materialized='table',
-    description='Monthly and quarterly price trend aggregations per region.'
-  )
-}}
-
-with fact as (
-    select
-        f.sold_date,
-        f.sold_price_sek,
-        f.price_per_sqm,
-        f.county,
-        -- Derive region_code from county via dim_location join
-        dl.region_code
-    from {{ ref('fact_sales') }} f
-    left join {{ ref('dim_location') }} dl
-        on f.location_key = dl.location_key
-    where f.sold_price_sek is not null
-),
-
-monthly as (
-    select
-        date_trunc(sold_date, month)                        as period_start,
-        'month'                                             as period_type,
-        county,
-        region_code,
-        count(*)                                            as sales_count,
-        round(avg(sold_price_sek), 0)                       as avg_sold_price_sek,
-        round(avg(price_per_sqm), 0)                        as avg_price_per_sqm,
-        round(median(sold_price_sek), 0)                    as median_sold_price_sek,
-        min(sold_price_sek)                                 as min_sold_price_sek,
-        max(sold_price_sek)                                 as max_sold_price_sek
-    from fact
-    group by 1, 2, 3, 4
-),
-
-quarterly as (
-    select
-        date_trunc(sold_date, quarter)                      as period_start,
-        'quarter'                                           as period_type,
-        county,
-        region_code,
-        count(*)                                            as sales_count,
-        round(avg(sold_price_sek), 0)                       as avg_sold_price_sek,
-        round(avg(price_per_sqm), 0)                        as avg_price_per_sqm,
-        round(median(sold_price_sek), 0)                    as median_sold_price_sek,
-        min(sold_price_sek)                                 as min_sold_price_sek,
-        max(sold_price_sek)                                 as max_sold_price_sek
-    from fact
-    group by 1, 2, 3, 4
+-- Prices and sales over time, with the change from the same period a year earlier.
+with sales as (
+    select * from {{ ref('stg_scb__property_sales') }}
 )
 
-select * from monthly
-union all
-select * from quarterly
+select
+    s.region_code,
+    s.county,
+    s.property_type,
+    s.period_type,
+    s.period_start,
+    s.sales_count,
+    s.avg_price_sek,
+    s.median_price_sek,
+    prev.avg_price_sek                                              as prior_year_avg_price_sek,
+    round((s.avg_price_sek / prev.avg_price_sek - 1) * 100, 2)      as yoy_pct_change
+from sales s
+left join sales prev
+    on  prev.region_code = s.region_code
+    and prev.property_type = s.property_type
+    and prev.period_type = s.period_type
+    and prev.period_start = s.period_start - interval 1 year

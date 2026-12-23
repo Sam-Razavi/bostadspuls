@@ -14,7 +14,7 @@ FIXTURES = pathlib.Path(__file__).parent / "fixtures"
 
 @pytest.fixture()
 def booli_data() -> dict:
-    return json.loads((FIXTURES / "booli_sold.json").read_text())
+    return json.loads((FIXTURES / "booli_sold.json").read_text(encoding="utf-8"))
 
 
 def test_make_checksum_deterministic():

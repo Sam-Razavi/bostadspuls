@@ -1,4 +1,6 @@
-# BigQuery Schema
+# BigQuery Schema (not active)
+
+> Describes the earlier BigQuery design. The current tables are in `docs/architecture.md`.
 
 ## Dataset: `bostadspuls_raw`
 

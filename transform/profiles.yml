@@ -1,0 +1,8 @@
+# No secrets here: the warehouse is a local DuckDB file. Run dbt from transform/.
+bostadspuls:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', '../data/bostadspuls.duckdb') }}"
+      threads: 4

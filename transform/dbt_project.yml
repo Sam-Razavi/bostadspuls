@@ -5,11 +5,8 @@ config-version: 2
 profile: bostadspuls
 
 model-paths: ["models"]
-analysis-paths: ["analyses"]
 test-paths: ["tests"]
-seed-paths: ["seeds"]
 macro-paths: ["macros"]
-snapshot-paths: ["snapshots"]
 
 target-path: "target"
 clean-targets:
@@ -20,10 +17,22 @@ models:
   bostadspuls:
     staging:
       +materialized: view
-      +dataset: bostadspuls_staging
-    intermediate:
-      +materialized: view
-      +dataset: bostadspuls_staging
+      +schema: staging
+      # Booli models are BigQuery-only and need an API key. Dormant until Booli access exists.
+      stg_booli__listings:
+        +enabled: false
     marts:
       +materialized: table
-      +dataset: bostadspuls_marts
+      +schema: marts
+      dim_date:
+        +enabled: false
+      dim_location:
+        +enabled: false
+      dim_property_type:
+        +enabled: false
+      fact_sales:
+        +enabled: false
+      mart_property_type:
+        +enabled: false
+      mart_yoy_comparison:
+        +enabled: false

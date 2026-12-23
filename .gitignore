@@ -28,11 +28,16 @@ transform/target/
 transform/dbt_packages/
 transform/logs/
 transform/.dbt/
+transform/.user.yml
 
 # Node / Frontend
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+frontend/public/data/
+
+# Local DuckDB warehouse
+/data/
 
 # Dagster
 orchestration/.dagster/
