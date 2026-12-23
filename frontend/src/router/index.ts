@@ -63,4 +63,13 @@ const router = createRouter({
   ],
 });
 
+// Publishing a new version replaces the script files, so a tab that was already open can't load
+// its next page. Fetch that page from the server instead, but don't keep trying if that fails too.
+router.onError((_error, to) => {
+  const key = "last-reload";
+  if (Date.now() - Number(sessionStorage.getItem(key)) < 10_000) return;
+  sessionStorage.setItem(key, String(Date.now()));
+  window.location.assign(router.resolve(to.fullPath).href);
+});
+
 export default router;
