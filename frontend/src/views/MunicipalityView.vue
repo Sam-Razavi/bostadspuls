@@ -1,6 +1,6 @@
 <template>
   <div>
-    <RouterLink to="/municipalities" class="text-sm text-blue-700 hover:underline">
+    <RouterLink to="/municipalities" class="inline-block touch:py-2.5 text-sm text-blue-700 hover:underline">
       ← All municipalities
     </RouterLink>
     <ErrorAlert v-if="error" class="mt-4" :message="error" :on-retry="load" />

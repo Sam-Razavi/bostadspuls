@@ -22,6 +22,9 @@ All notable changes to this project are documented here.
 - Static export and a GitHub Pages workflow that refreshes the data weekly, replacing Railway and Cloudflare
 
 ### Fixed
+- Links to a page, such as `/map`, opened with status 404
+- The layout was too wide for phones: collapsible menu, larger touch targets, and a table and map that fit
+- A tab left open while a new version was published showed blank pages
 - SCB table names and response parsing
 - Blank charts: ECharts chart types were never registered
 - "All counties" filter sent `county=undefined`

@@ -6,7 +6,7 @@
       <p class="text-sm mt-1">{{ message }}</p>
       <button
         v-if="onRetry"
-        class="mt-2 text-sm underline hover:no-underline"
+        class="mt-2 touch:py-2 text-sm underline hover:no-underline"
         @click="onRetry"
       >
         Try again

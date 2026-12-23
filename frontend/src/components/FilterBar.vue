@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-wrap gap-6 mb-6 p-4 bg-white rounded-lg border border-gray-200">
+  <div class="flex flex-wrap gap-x-6 gap-y-4 mb-6 p-4 bg-white rounded-lg border border-gray-200">
     <ButtonGroup
       v-model="store.propertyType"
       label="Property type"
@@ -19,7 +19,7 @@
       <span class="text-xs font-medium text-gray-500 uppercase tracking-wide">Region</span>
       <select
         v-model="store.regionCode"
-        class="border border-gray-300 rounded px-3 py-1 text-sm"
+        class="border border-gray-300 rounded px-3 py-1 touch:py-2 text-sm touch:text-base"
         @change="emit('change')"
       >
         <option :value="SWEDEN">Sweden</option>

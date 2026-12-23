@@ -32,7 +32,7 @@ const chartOption = computed<EChartsOption>(() => ({
   },
   legend: { top: 0 },
   grid: { left: 10, right: 30, top: 40, bottom: 10 },
-  xAxis: { type: "value", axisLabel: { formatter: (v: number) => formatMkr(v, 1) } },
+  xAxis: { type: "value", axisLabel: { hideOverlap: true, formatter: (v: number) => formatMkr(v, 1) } },
   yAxis: { type: "category", inverse: true, data: COUNTIES.map((c) => c.name) },
   series: (Object.keys(PROPERTY_TYPES) as PropertyType[]).map((type) => ({
     name: PROPERTY_TYPES[type],

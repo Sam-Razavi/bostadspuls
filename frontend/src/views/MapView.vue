@@ -2,7 +2,7 @@
   <div>
     <h1 class="text-2xl font-bold text-gray-800 mb-2">Price Map</h1>
     <p class="text-sm text-gray-500 mb-4">
-      Average sale price{{ regions?.length ? `, ${regions[0].year}` : "" }}. Click an area to see its trend.
+      Average sale price{{ regions?.length ? `, ${regions[0].year}` : "" }}. Select an area to see its trend{{ level === "municipality" ? "; pinch or scroll to zoom" : "" }}.
     </p>
     <FilterBar @change="load">
       <ButtonGroup v-model="level" label="Areas" :options="LEVELS" @change="load" />
@@ -14,7 +14,7 @@
       title="No data"
       description="SCB publishes apartment prices per county only."
     />
-    <EChart v-else :option="chartOption" height="680px" @select="openRegion" />
+    <EChart v-else :option="chartOption" :height="narrow ? '65vh' : '680px'" @select="openRegion" />
   </div>
 </template>
 
@@ -30,6 +30,7 @@ import ErrorAlert from "../components/ErrorAlert.vue";
 import FilterBar from "../components/FilterBar.vue";
 import LoadingSpinner from "../components/LoadingSpinner.vue";
 import { useLoad } from "../composables/useLoad";
+import { useNarrow } from "../composables/useNarrow";
 import { loadMap } from "../echarts";
 import { formatMkr, formatPct } from "../format";
 import { useHousingStore } from "../stores/housing";
@@ -41,6 +42,7 @@ const LEVELS: { value: RegionLevel; label: string }[] = [
 
 const store = useHousingStore();
 const router = useRouter();
+const narrow = useNarrow();
 const level = ref<RegionLevel>("county");
 
 const { data: regions, loading, error, load } = useLoad(async () => {
@@ -69,8 +71,9 @@ const chartOption = computed<EChartsOption>(() => {
       calculable: true,
       inRange: { color: ["#dbeafe", "#60a5fa", "#1e3a8a"] },
       formatter: (v) => formatMkr(Number(v), 1) + (capped && Number(v) >= max ? "+" : ""),
-      right: 20,
-      top: "center",
+      ...(narrow.value
+        ? { orient: "horizontal", left: "center", bottom: 0, itemHeight: 110 }
+        : { right: 20, top: "center" }),
     },
     tooltip: {
       trigger: "item",
@@ -87,6 +90,7 @@ const chartOption = computed<EChartsOption>(() => {
         type: "map",
         map: mapName,
         aspectScale: 0.5, // longitude shrinks with latitude: cos(62°) ≈ 0.47
+        ...(narrow.value && { top: 0, bottom: 75 }),
         roam: mapName === "municipality",
         data: rows.map((r) => ({ name: r.region_name, value: Math.min(r.avg_price_sek, max) })),
       },
