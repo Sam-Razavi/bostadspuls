@@ -46,11 +46,6 @@ const router = createRouter({
       component: () => import("../views/DistributionView.vue"),
     },
     {
-      path: "/explore",
-      name: "explore",
-      component: () => import("../views/ExploreView.vue"),
-    },
-    {
       path: "/by-type",
       name: "by-type",
       component: () => import("../views/ByTypeView.vue"),

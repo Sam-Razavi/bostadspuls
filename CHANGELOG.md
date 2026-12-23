@@ -14,6 +14,7 @@ All notable changes to this project are documented here.
 
 ### Removed
 - The unused Booli and BigQuery code, Soda checks, disabled dbt models and Docker files
+- The Explore page, which needed a separate Metabase server
 
 ### Added
 - House and holiday home prices for all 290 municipalities: table, map and a page for each
