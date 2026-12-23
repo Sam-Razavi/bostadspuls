@@ -2,6 +2,8 @@
 
 **Swedish housing prices by county and municipality, since 1981.** Open data from Statistics Sweden (SCB), transformed with dbt in DuckDB, and shown in a Vue dashboard. No cloud account, API key or running cost.
 
+**[Open the dashboard →](https://sam-razavi.github.io/bostadspuls/)**
+
 [![CI](https://github.com/Sam-Razavi/bostadspuls/actions/workflows/ci.yml/badge.svg)](https://github.com/Sam-Razavi/bostadspuls/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
