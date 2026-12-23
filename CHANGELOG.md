@@ -4,6 +4,24 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+- Real SCB data for all 21 counties, replacing the Booli/BigQuery pipeline, which had never run
+- DuckDB instead of BigQuery: no cloud account or secrets needed
+- The dashboard shows average sale prices instead of price per m², and headline figures for Sweden
+- `/trends` and `/regions` filter by property type; `/compare` and `/property-types` are merged into them
+- API tests run against a real dbt build of recorded SCB responses
+
+### Added
+- Static export and a GitHub Pages workflow that refreshes the data weekly, replacing Railway and Cloudflare
+
+### Fixed
+- SCB table names and response parsing
+- Blank charts: ECharts chart types were never registered
+- "All counties" filter sent `county=undefined`
+- SQL injection through `period_type`
+- Map used rectangles instead of county borders
+- Vulnerable npm packages (ECharts 6, Vite)
+
 ## [0.6.0] — 2025-11-09
 
 ### Added

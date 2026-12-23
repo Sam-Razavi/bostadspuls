@@ -6,7 +6,7 @@
 git clone https://github.com/Sam-Razavi/bostadspuls.git
 cd bostadspuls
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,api,dbt]"
 ```
 
 ## Running tests

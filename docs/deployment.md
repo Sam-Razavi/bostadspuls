@@ -1,45 +1,32 @@
-# Deployment Architecture
+# Deployment
 
-## Services
+The dashboard is a static site on GitHub Pages, which is free for public repositories. There is no server, database or secret to manage.
 
-| Service  | Platform          | URL                                         |
-|----------|-------------------|---------------------------------------------|
-| API      | Railway           | https://bostadspuls-api.up.railway.app      |
-| Frontend | Cloudflare Pages  | https://bostadspuls.pages.dev               |
-| Pipeline | GitHub Actions    | cron (no always-on server)                  |
-| Metabase | optional / local  | http://localhost:3000                        |
+`.github/workflows/deploy.yml` runs on every push to `main`, every Monday, and on demand:
 
-## Railway — API
+1. Fetch SCB data into DuckDB
+2. `dbt build`: models and data tests
+3. `python -m app.export`: write the data as JSON files
+4. Build the dashboard with `VITE_STATIC_DATA=true` and publish it
 
-1. Create a new Railway project and service.
-2. Set the following **environment variables** in the Railway dashboard:
-   - `GCP_SA_KEY` — base64-encoded service account JSON
-   - `BIGQUERY_PROJECT` — your GCP project ID
-   - `CORS_ORIGINS` — `https://bostadspuls.pages.dev`
-3. Railway reads `railway.json` for the build and start commands.
-4. CI deploys on every push to `main` via the `RAILWAY_TOKEN` secret.
+If a step fails, nothing is published and the site keeps its previous version.
 
-## Cloudflare Pages — Frontend
+## Setup (once)
 
-1. Connect the repository to a new Cloudflare Pages project named `bostadspuls`.
-2. Build settings:
-   - **Framework preset:** None (Vite)
-   - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-   - **Root directory:** `frontend`
-3. Environment variables:
-   - `VITE_API_URL` — Railway API URL
-4. SPA routing is handled by `frontend/public/_redirects`.
+In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**. Then push to `main`, or run the workflow from the **Actions** tab.
 
-## Required GitHub Secrets
+## Good to know
 
-| Secret                  | Used by              |
-|-------------------------|----------------------|
-| `GCP_SA_KEY`            | pipeline, dbt        |
-| `BIGQUERY_PROJECT`      | pipeline, dbt        |
-| `BOOLI_CALLER_ID`       | pipeline             |
-| `BOOLI_KEY`             | pipeline             |
-| `RAILWAY_TOKEN`         | deploy-api job       |
-| `CLOUDFLARE_API_TOKEN`  | deploy-frontend job  |
-| `CLOUDFLARE_ACCOUNT_ID` | deploy-frontend job  |
-| `VITE_API_URL`          | deploy-frontend job  |
+- GitHub turns off scheduled workflows after 60 days without repository activity. The site stays up, but the data stops updating until you enable the workflow again in the Actions tab.
+- Links such as `/map` are served through `404.html`, a copy of `index.html`, because Pages has no rewrite rules.
+
+## Build it locally
+
+```bash
+cd api && python -m app.export ../frontend/public/data
+cd ../frontend && VITE_STATIC_DATA=true npm run build && npm run preview
+```
+
+## Hosting the API
+
+Not needed for the dashboard. To serve it anyway, run `uvicorn app.main:app` from `api/` with `DUCKDB_PATH` pointing to the DuckDB file, and build the dashboard with `VITE_API_URL`.

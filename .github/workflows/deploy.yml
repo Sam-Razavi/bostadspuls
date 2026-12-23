@@ -1,79 +1,74 @@
-name: Deploy on merge to main
+name: Refresh data and publish
 
+# Fetches SCB data, builds the static dashboard and publishes it to GitHub Pages.
+# Needs no secrets. If any step fails, the site keeps its previous version.
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "0 5 * * 1" # SCB publishes quarterly, so weekly is plenty
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
 jobs:
-  deploy-api:
-    name: Deploy API to Railway
+  build:
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install Railway CLI
-        run: npm install -g @railway/cli
-
-      - name: Deploy to Railway
-        env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-        run: railway up --service api --detach
-
-  deploy-frontend:
-    name: Deploy frontend to Cloudflare Pages
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-
-    steps:
-      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
 
       - uses: actions/setup-node@v6
         with:
           node-version: "20"
           cache: npm
-          cache-dependency-path: frontend/package.json
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        working-directory: frontend
-        run: npm ci
-
-      - name: Build
-        working-directory: frontend
-        env:
-          VITE_API_URL: ${{ secrets.VITE_API_URL }}
-        run: npm run build
-
-      - name: Publish to Cloudflare Pages
-        uses: cloudflare/pages-action@v1
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: bostadspuls
-          directory: frontend/dist
-
-  smoke-test:
-    name: API smoke test
-    runs-on: ubuntu-latest
-    needs: deploy-api
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-
-    steps:
-      - name: Wait for Railway deployment to be live
-        env:
-          API_URL: ${{ secrets.VITE_API_URL }}
         run: |
-          echo "Polling $API_URL/health ..."
-          for i in $(seq 1 12); do
-            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$API_URL/health" || true)
-            echo "Attempt $i: HTTP $STATUS"
-            if [ "$STATUS" = "200" ]; then
-              echo "Health check passed."
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "Health check timed out after 120s."
-          exit 1
+          pip install -e ".[api,dbt]"
+          npm ci --prefix frontend
+
+      - name: Fetch SCB data
+        run: python -m bostadspuls_ingest
+
+      - name: dbt build (models + data tests)
+        working-directory: transform
+        run: dbt deps && dbt build
+
+      - name: Export data for the dashboard
+        working-directory: api
+        run: python -m app.export ../frontend/public/data
+
+      - name: Build dashboard
+        working-directory: frontend
+        env:
+          VITE_STATIC_DATA: "true"
+          BASE_PATH: /${{ github.event.repository.name }}/
+        run: |
+          npm run build
+          cp dist/index.html dist/404.html # lets Pages open links such as /map directly
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: frontend/dist
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
