@@ -17,9 +17,9 @@ def test_cache_set_and_get():
 
 
 def test_cache_expires():
-    cache = TTLCache(ttl_seconds=0)
+    cache = TTLCache(ttl_seconds=0.01)
     cache.set("key", "data")
-    time.sleep(0.01)
+    time.sleep(0.05)
     assert cache.get("key") is None
 
 

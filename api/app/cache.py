@@ -8,7 +8,7 @@ from typing import Any
 
 
 class TTLCache:
-    def __init__(self, ttl_seconds: int = 300) -> None:
+    def __init__(self, ttl_seconds: float = 300) -> None:
         self._ttl = ttl_seconds
         self._store: dict[str, tuple[float, Any]] = {}
 

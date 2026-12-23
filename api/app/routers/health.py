@@ -8,7 +8,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from ..bigquery import get_bq_client
+from ..warehouse import query
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -22,12 +22,11 @@ class HealthResponse(BaseModel):
 @router.get("/health", response_model=HealthResponse)
 def health() -> JSONResponse:
     try:
-        client = get_bq_client()
-        list(client.query("SELECT 1").result())
+        query("select 1 from marts.mart_price_trends limit 1")
         return JSONResponse(status_code=200, content={"status": "ok"})
     except Exception as exc:
-        logger.warning("Health check: BigQuery unreachable: %s", exc)
+        logger.warning("Health check: warehouse unavailable: %s", exc)
         return JSONResponse(
             status_code=503,
-            content={"status": "degraded", "detail": "BigQuery unreachable"},
+            content={"status": "degraded", "detail": "Warehouse unavailable"},
         )
