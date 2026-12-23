@@ -3,6 +3,8 @@ import vue from "@vitejs/plugin-vue";
 import { resolve } from "path";
 
 export default defineConfig({
+  // GitHub Pages serves the site from /<repository>/
+  base: process.env.BASE_PATH || "/",
   plugins: [vue()],
   resolve: {
     alias: {
@@ -11,11 +13,5 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    proxy: {
-      "/api": {
-        target: process.env.VITE_API_URL || "http://localhost:8000",
-        rewrite: (path) => path.replace(/^\/api/, ""),
-      },
-    },
   },
 });

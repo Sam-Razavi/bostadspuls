@@ -1,8 +1,11 @@
 <template>
   <div>
-    <h1 class="text-2xl font-bold text-gray-800 mb-6">Price per sqm Distribution</h1>
-    <LoadingSpinner v-if="store.loading" />
-    <ErrorAlert v-else-if="store.error" :message="store.error" :on-retry="store.fetchRegions" />
+    <h1 class="text-2xl font-bold text-gray-800 mb-2">Price Distribution</h1>
+    <p class="text-sm text-gray-500 mb-4">How many counties fall in each average-price band, {{ store.regions[0]?.year }}.</p>
+    <FilterBar @change="store.fetchRegions" />
+    <ErrorAlert v-if="store.error" :message="store.error" :on-retry="store.fetchRegions" />
+    <LoadingSpinner v-else-if="store.loading" />
+    <EmptyState v-else-if="!store.regions.length" title="No data" />
     <EChart v-else :option="chartOption" height="440px" />
   </div>
 </template>
@@ -11,32 +14,37 @@
 import { computed, onMounted } from "vue";
 import type { EChartsOption } from "echarts";
 import EChart from "../components/EChart.vue";
+import EmptyState from "../components/EmptyState.vue";
 import ErrorAlert from "../components/ErrorAlert.vue";
+import FilterBar from "../components/FilterBar.vue";
 import LoadingSpinner from "../components/LoadingSpinner.vue";
 import { useHousingStore } from "../stores/housing";
 
 const store = useHousingStore();
-onMounted(() => store.fetchRegions());
+onMounted(store.fetchRegions);
+
+const BAND = 500_000;
 
 const chartOption = computed<EChartsOption>(() => {
-  const bucketSize = 5000;
-  const buckets: Record<number, number> = {};
-
-  for (const r of store.regions) {
-    if (r.avg_price_per_sqm == null) continue;
-    const bucket = Math.floor(r.avg_price_per_sqm / bucketSize) * bucketSize;
-    buckets[bucket] = (buckets[bucket] ?? 0) + 1;
-  }
-
-  const sorted = Object.entries(buckets)
-    .map(([k, v]) => ({ label: `${(+k / 1000).toFixed(0)}k`, count: v }))
-    .sort((a, b) => parseFloat(a.label) - parseFloat(b.label));
+  const bands = store.regions.map((r) => Math.floor(r.avg_price_sek / BAND));
+  const first = Math.min(...bands);
+  const all = Array.from({ length: Math.max(...bands) - first + 1 }, (_, i) => first + i);
+  const mkr = (band: number) => ((band * BAND) / 1e6).toFixed(1);
 
   return {
-    tooltip: { trigger: "axis" },
-    xAxis: { type: "category", data: sorted.map((b) => b.label), name: "SEK/sqm" },
-    yAxis: { type: "value", name: "Counties" },
-    series: [{ type: "bar", data: sorted.map((b) => b.count) }],
+    tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+    grid: { left: 40, right: 20, top: 40, bottom: 50 },
+    xAxis: {
+      type: "category",
+      name: "Average price, Mkr",
+      nameLocation: "middle",
+      nameGap: 30,
+      data: all.map((b) => `${mkr(b)}–${mkr(b + 1)}`),
+    },
+    yAxis: { type: "value", name: "Counties", minInterval: 1 },
+    series: [
+      { name: "Counties", type: "bar", data: all.map((b) => bands.filter((x) => x === b).length) },
+    ],
   };
 });
 </script>

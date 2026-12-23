@@ -1,14 +1,11 @@
 <template>
-  <div ref="chartEl" :style="{ width: width, height: height }" />
+  <div ref="chartEl" :style="{ width, height }" />
 </template>
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
-import * as echarts from "echarts/core";
-import { CanvasRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
-
-echarts.use([CanvasRenderer]);
+import { echarts } from "../echarts";
 
 const props = withDefaults(
   defineProps<{
@@ -19,25 +16,28 @@ const props = withDefaults(
   { width: "100%", height: "400px" }
 );
 
+const emit = defineEmits<{ select: [name: string] }>();
+
 const chartEl = ref<HTMLDivElement | null>(null);
-let chart: echarts.ECharts | null = null;
+let chart: ReturnType<typeof echarts.init> | null = null;
+let observer: ResizeObserver | null = null;
 
 onMounted(() => {
-  if (chartEl.value) {
-    chart = echarts.init(chartEl.value);
-    chart.setOption(props.option);
-    window.addEventListener("resize", () => chart?.resize());
-  }
+  if (!chartEl.value) return;
+  chart = echarts.init(chartEl.value);
+  chart.setOption(props.option);
+  chart.on("click", (params) => emit("select", params.name));
+  observer = new ResizeObserver(() => chart?.resize());
+  observer.observe(chartEl.value);
 });
 
 watch(
   () => props.option,
-  (newOpt) => chart?.setOption(newOpt, { notMerge: true }),
-  { deep: true }
+  (option) => chart?.setOption(option, { notMerge: true })
 );
 
 onBeforeUnmount(() => {
+  observer?.disconnect();
   chart?.dispose();
-  window.removeEventListener("resize", () => chart?.resize());
 });
 </script>

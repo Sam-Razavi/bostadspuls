@@ -1,9 +1,12 @@
 <template>
   <div>
-    <h1 class="text-2xl font-bold text-gray-800 mb-6">Regional Comparison</h1>
-    <LoadingSpinner v-if="store.loading" />
-    <ErrorAlert v-else-if="store.error" :message="store.error" :on-retry="store.fetchRegions" />
-    <EChart v-else :option="chartOption" height="520px" />
+    <h1 class="text-2xl font-bold text-gray-800 mb-2">Regions</h1>
+    <p class="text-sm text-gray-500 mb-4">Counties ranked by average sale price, {{ store.regions[0]?.year }}.</p>
+    <FilterBar @change="store.fetchRegions" />
+    <ErrorAlert v-if="store.error" :message="store.error" :on-retry="store.fetchRegions" />
+    <LoadingSpinner v-else-if="store.loading" />
+    <EmptyState v-else-if="!store.regions.length" title="No data" />
+    <EChart v-else :option="chartOption" height="560px" />
   </div>
 </template>
 
@@ -11,31 +14,21 @@
 import { computed, onMounted } from "vue";
 import type { EChartsOption } from "echarts";
 import EChart from "../components/EChart.vue";
+import EmptyState from "../components/EmptyState.vue";
 import ErrorAlert from "../components/ErrorAlert.vue";
+import FilterBar from "../components/FilterBar.vue";
 import LoadingSpinner from "../components/LoadingSpinner.vue";
+import { formatMkr } from "../format";
 import { useHousingStore } from "../stores/housing";
 
 const store = useHousingStore();
-onMounted(() => store.fetchRegions());
+onMounted(store.fetchRegions);
 
 const chartOption = computed<EChartsOption>(() => ({
-  tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
-  grid: { left: "20%" },
-  xAxis: {
-    type: "value",
-    name: "SEK / sqm",
-    axisLabel: { formatter: (v: number) => `${(v / 1000).toFixed(0)}k` },
-  },
-  yAxis: {
-    type: "category",
-    data: store.regions.map((r) => r.county).reverse(),
-  },
-  series: [
-    {
-      name: "Avg price / sqm",
-      type: "bar",
-      data: store.regions.map((r) => r.avg_price_per_sqm).reverse(),
-    },
-  ],
+  tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: (v) => formatMkr(Number(v)) },
+  grid: { left: 10, right: 30, top: 10, bottom: 10 },
+  xAxis: { type: "value", axisLabel: { formatter: (v: number) => formatMkr(v, 1) } },
+  yAxis: { type: "category", inverse: true, data: store.regions.map((r) => r.county) },
+  series: [{ name: "Average price", type: "bar", data: store.regions.map((r) => r.avg_price_sek) }],
 }));
 </script>
