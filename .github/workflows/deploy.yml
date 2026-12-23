@@ -55,9 +55,7 @@ jobs:
         env:
           VITE_STATIC_DATA: "true"
           BASE_PATH: /${{ github.event.repository.name }}/
-        run: |
-          npm run build
-          cp dist/index.html dist/404.html # lets Pages open links such as /map directly
+        run: npm run build
 
       - uses: actions/upload-pages-artifact@v5
         with:

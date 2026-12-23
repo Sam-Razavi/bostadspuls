@@ -18,7 +18,7 @@ In the repository, open **Settings → Pages** and set **Source** to **GitHub Ac
 ## Good to know
 
 - GitHub turns off scheduled workflows after 60 days without repository activity. The site stays up, but the data stops updating until you enable the workflow again in the Actions tab.
-- Links such as `/map` are served through `404.html`, a copy of `index.html`, because Pages has no rewrite rules.
+- Pages has no rewrite rules, so the build writes a copy of `index.html` for every page and municipality (`vite.config.ts`). Links such as `/map` then open with status 200. A new page in `src/pages.ts` gets its file automatically.
 
 ## Build it locally
 
