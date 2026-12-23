@@ -22,21 +22,6 @@ models:
     staging:
       +materialized: view
       +schema: staging
-      # Booli models are BigQuery-only and need an API key. Dormant until Booli access exists.
-      stg_booli__listings:
-        +enabled: false
     marts:
       +materialized: table
       +schema: marts
-      dim_date:
-        +enabled: false
-      dim_location:
-        +enabled: false
-      dim_property_type:
-        +enabled: false
-      fact_sales:
-        +enabled: false
-      mart_property_type:
-        +enabled: false
-      mart_yoy_comparison:
-        +enabled: false

@@ -55,5 +55,3 @@ orchestration/logs/
 *.pem
 service_account*.json
 gcp_key*.json
-
-# Docker

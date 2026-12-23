@@ -40,13 +40,6 @@ api = [
     "prometheus-fastapi-instrumentator>=0.6",
 ]
 
-# Only for the dormant Booli/BigQuery loader (bostadspuls_ingest/bigquery.py)
-bigquery = [
-    "google-cloud-bigquery>=3.20",
-    "google-cloud-bigquery-storage>=2.25",
-    "pandas>=2",
-]
-
 [tool.setuptools]
 packages = ["bostadspuls_ingest"]
 package-dir = {"bostadspuls_ingest" = "ingestion/bostadspuls_ingest"}

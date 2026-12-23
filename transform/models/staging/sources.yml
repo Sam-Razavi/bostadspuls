@@ -19,9 +19,3 @@ sources:
 
       - name: scb_mortgage_rates
         description: "Average rate on new and renegotiated household mortgages, per month."
-
-  - name: raw_booli
-    schema: bostadspuls_raw
-    description: "Raw Booli sold listings (dormant)."
-    tables:
-      - name: booli_listings
