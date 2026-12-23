@@ -28,7 +28,7 @@ const chartOption = computed<EChartsOption>(() => ({
   tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: (v) => formatMkr(Number(v)) },
   grid: { left: 10, right: 30, top: 10, bottom: 10 },
   xAxis: { type: "value", axisLabel: { formatter: (v: number) => formatMkr(v, 1) } },
-  yAxis: { type: "category", inverse: true, data: store.regions.map((r) => r.county) },
+  yAxis: { type: "category", inverse: true, data: store.regions.map((r) => r.region_name) },
   series: [{ name: "Average price", type: "bar", data: store.regions.map((r) => r.avg_price_sek) }],
 }));
 </script>

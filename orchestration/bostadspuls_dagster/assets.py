@@ -1,17 +1,17 @@
 """Software-defined asset for SCB ingestion."""
 
 from bostadspuls_ingest.config import DUCKDB_PATH
-from bostadspuls_ingest.scb import fetch_sales
-from bostadspuls_ingest.warehouse import load_sales
-from dagster import AssetExecutionContext, asset
+from bostadspuls_ingest.scb import fetch_all
+from bostadspuls_ingest.warehouse import load_raw
+from dagster import AssetExecutionContext, AssetSpec, multi_asset
+
+# The keys match the dbt sources, so the dbt models run after ingestion
+RAW_TABLES = ["scb_regions", "scb_property_sales"]
 
 
-@asset(
-    key=["raw_scb", "scb_property_sales"],  # the dbt source, so dbt models run after it
-    group_name="ingestion",
-    description="SCB property sales per county, loaded into DuckDB (raw.scb_property_sales).",
-)
-def scb_property_sales(context: AssetExecutionContext) -> None:
-    sales = fetch_sales()
-    load_sales(sales, DUCKDB_PATH)
-    context.log.info(f"Loaded {len(sales)} rows into {DUCKDB_PATH}")
+@multi_asset(specs=[AssetSpec(["raw_scb", t], group_name="ingestion") for t in RAW_TABLES])
+def scb_raw(context: AssetExecutionContext) -> None:
+    """Fetch all SCB data and replace the raw tables in DuckDB."""
+    tables = fetch_all()
+    load_raw(tables, DUCKDB_PATH)
+    context.log.info(f"Loaded {', '.join(tables)} into {DUCKDB_PATH}")

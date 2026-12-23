@@ -22,7 +22,7 @@ def get_trends(
         PeriodType, Query(description="Only houses have quarterly figures")
     ] = PeriodType.year,
     region_code: Annotated[
-        str | None, Query(description="e.g. SE-AB, or SE for all of Sweden")
+        str | None, Query(description="SE, a county (SE-AB) or a municipality (0180)")
     ] = None,
 ) -> list[TrendPoint]:
     return queries.get_trends(property_type, period_type, region_code)

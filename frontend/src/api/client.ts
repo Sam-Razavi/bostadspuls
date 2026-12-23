@@ -4,9 +4,13 @@ const DATA_URL = `${import.meta.env.BASE_URL}data`;
 export type PropertyType = "house" | "apartment" | "holiday_home";
 export type PeriodType = "quarter" | "year";
 
+export type RegionLevel = "county" | "municipality";
+
 export interface TrendPoint {
   region_code: string;
-  county: string;
+  region_name: string;
+  region_level: RegionLevel | "country";
+  county_code: string | null;
   property_type: PropertyType;
   period_type: PeriodType;
   period_start: string;
@@ -19,7 +23,9 @@ export interface TrendPoint {
 
 export interface RegionSummary {
   region_code: string;
-  county: string;
+  region_name: string;
+  region_level: RegionLevel;
+  county_code: string;
   property_type: PropertyType;
   year: number;
   sales_count: number;
@@ -41,22 +47,32 @@ async function get<T>(address: string, params: Record<string, string | undefined
 }
 
 const server = {
+  /** Sweden and all counties, unless a region is given. */
   trends: (property_type: PropertyType, period_type: PeriodType, region_code?: string) =>
     get<TrendPoint[]>(`${API_URL}/trends`, { property_type, period_type, region_code }),
 
-  regions: (property_type?: PropertyType) =>
-    get<RegionSummary[]>(`${API_URL}/regions`, { property_type }),
+  regions: (level: RegionLevel, property_type?: PropertyType) =>
+    get<RegionSummary[]>(`${API_URL}/regions`, { level, property_type }),
 };
+
+const isMunicipality = (region_code: string) => /^\d{4}$/.test(region_code);
 
 /** Same data from files written by `python -m app.export`, filtered here instead. */
 const files: typeof server = {
   trends: async (property_type, period_type, region_code) => {
+    if (region_code && isMunicipality(region_code)) {
+      const rows = await get<TrendPoint[]>(`${DATA_URL}/municipalities/${region_code}.json`);
+      return rows.filter(
+        (r) => r.property_type === property_type && r.period_type === period_type
+      );
+    }
     const rows = await get<TrendPoint[]>(`${DATA_URL}/trends-${property_type}-${period_type}.json`);
     return region_code ? rows.filter((r) => r.region_code === region_code) : rows;
   },
 
-  regions: async (property_type) => {
-    const rows = await get<RegionSummary[]>(`${DATA_URL}/regions.json`);
+  regions: async (level, property_type) => {
+    const file = level === "county" ? "counties" : "municipalities";
+    const rows = await get<RegionSummary[]>(`${DATA_URL}/${file}.json`);
     return property_type ? rows.filter((r) => r.property_type === property_type) : rows;
   },
 };

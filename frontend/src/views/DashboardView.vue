@@ -5,20 +5,15 @@
 
     <ErrorAlert v-if="error" class="mb-8" :message="error" :on-retry="load" />
     <div v-else class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-      <div
+      <StatCard
         v-for="p in latest"
         :key="p.property_type"
-        class="p-5 bg-white rounded-lg border border-gray-200 shadow-sm"
+        :label="`${PROPERTY_TYPES[p.property_type]}, ${formatPeriod(p.period_start, p.period_type)}`"
+        :value="formatMkr(p.avg_price_sek)"
       >
-        <p class="text-sm text-gray-500">
-          {{ PROPERTY_TYPES[p.property_type] }}, {{ formatPeriod(p.period_start, p.period_type) }}
-        </p>
-        <p class="text-3xl font-bold text-gray-800 mt-1">{{ formatMkr(p.avg_price_sek) }}</p>
-        <p class="text-sm text-gray-500 mt-1">
-          <template v-if="p.yoy_pct_change !== null">{{ formatPct(p.yoy_pct_change) }} in a year, </template>
-          {{ p.sales_count.toLocaleString("sv-SE") }} sales
-        </p>
-      </div>
+        <template v-if="p.yoy_pct_change !== null">{{ formatPct(p.yoy_pct_change) }} in a year, </template>
+        {{ p.sales_count.toLocaleString("sv-SE") }} sales
+      </StatCard>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -39,6 +34,7 @@
 import { onMounted, ref } from "vue";
 import { api, type TrendPoint } from "../api/client";
 import ErrorAlert from "../components/ErrorAlert.vue";
+import StatCard from "../components/StatCard.vue";
 import { PROPERTY_TYPES, SWEDEN } from "../constants";
 import { formatMkr, formatPct, formatPeriod } from "../format";
 
@@ -63,7 +59,8 @@ onMounted(load);
 const cards = [
   { to: "/trends", title: "Price Trends", description: "Average prices since 1981, by county." },
   { to: "/regions", title: "Regions", description: "Counties ranked by average price." },
-  { to: "/map", title: "Map", description: "Price map of Sweden's 21 counties." },
+  { to: "/map", title: "Map", description: "Prices by county or municipality." },
+  { to: "/municipalities", title: "Municipalities", description: "Look up house prices in any of the 290." },
   { to: "/distribution", title: "Distribution", description: "How county prices are spread." },
   { to: "/by-type", title: "By Type", description: "Houses, apartments and holiday homes compared." },
   { to: "/compare", title: "Compare", description: "Year-over-year price change." },

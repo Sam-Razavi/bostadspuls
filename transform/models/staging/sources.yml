@@ -5,6 +5,12 @@ sources:
     schema: raw
     description: "SCB property sales, loaded by python -m bostadspuls_ingest."
     tables:
+      - name: scb_regions
+        description: "Sweden, 21 counties and 290 municipalities."
+        columns:
+          - name: region_code
+            tests: [unique, not_null]
+
       - name: scb_property_sales
         description: "One row per region, property type and period. Prices in thousand SEK."
 

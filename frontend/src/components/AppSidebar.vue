@@ -20,6 +20,7 @@ const navItems = [
   { to: "/trends", label: "Price Trends" },
   { to: "/regions", label: "Regions" },
   { to: "/map", label: "Map" },
+  { to: "/municipalities", label: "Municipalities" },
   { to: "/distribution", label: "Distribution" },
   { to: "/by-type", label: "By Type" },
   { to: "/compare", label: "Compare" },

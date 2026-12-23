@@ -5,7 +5,9 @@ with sales as (
 
 select
     s.region_code,
-    s.county,
+    s.region_name,
+    s.region_level,
+    s.county_code,
     s.property_type,
     s.period_type,
     s.period_start,
@@ -13,7 +15,11 @@ select
     s.avg_price_sek,
     s.median_price_sek,
     prev.avg_price_sek                                              as prior_year_avg_price_sek,
-    round((s.avg_price_sek / prev.avg_price_sek - 1) * 100, 2)      as yoy_pct_change
+    -- An average of a handful of sales says little, so no change is given for those
+    case
+        when least(s.sales_count, prev.sales_count) >= 10
+            then round((s.avg_price_sek / prev.avg_price_sek - 1) * 100, 2)
+    end                                                             as yoy_pct_change
 from sales s
 left join sales prev
     on  prev.region_code = s.region_code

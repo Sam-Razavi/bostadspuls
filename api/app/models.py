@@ -19,9 +19,20 @@ class PeriodType(StrEnum):
     year = "year"
 
 
-class TrendPoint(BaseModel):
+class RegionLevel(StrEnum):
+    country = "country"
+    county = "county"
+    municipality = "municipality"
+
+
+class Region(BaseModel):
     region_code: str
-    county: str
+    region_name: str
+    region_level: RegionLevel
+    county_code: str | None
+
+
+class TrendPoint(Region):
     property_type: PropertyType
     period_type: PeriodType
     period_start: date
@@ -32,9 +43,7 @@ class TrendPoint(BaseModel):
     yoy_pct_change: float | None
 
 
-class RegionSummary(BaseModel):
-    region_code: str
-    county: str
+class RegionSummary(Region):
     property_type: PropertyType
     year: int
     sales_count: int

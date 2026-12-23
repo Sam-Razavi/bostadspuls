@@ -10,7 +10,7 @@ models:
     columns:
       - name: region_code
         tests: [not_null]
-      - name: county
+      - name: region_name
         tests: [not_null]
       - name: property_type
         tests:

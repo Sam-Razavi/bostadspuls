@@ -3,9 +3,9 @@ version: 2
 models:
   - name: mart_price_trends
     description: >
-      Average price and sales count per region (counties plus "SE" for the whole
-      country), property type and period. Houses are quarterly and yearly;
-      apartments and holiday homes are yearly only.
+      Average price and sales count per region (Sweden, counties and
+      municipalities), property type and period. Quarterly figures cover houses in Sweden
+      and counties; apartments have no municipal figures.
     columns:
       - name: region_code
         tests: [not_null]
@@ -20,7 +20,7 @@ models:
         tests: [not_null]
 
   - name: mart_regional_comparison
-    description: "Counties ranked within each property type, for its latest full year."
+    description: "Counties, and municipalities, ranked by property type for its latest full year."
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:

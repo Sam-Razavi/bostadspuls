@@ -1,10 +1,12 @@
 """Fetch SCB data into DuckDB: python -m bostadspuls_ingest"""
 
 from .config import DUCKDB_PATH
-from .scb import fetch_sales
-from .warehouse import load_sales
+from .scb import fetch_all
+from .warehouse import load_raw
 
 if __name__ == "__main__":
-    sales = fetch_sales()
-    load_sales(sales, DUCKDB_PATH)
-    print(f"Loaded {len(sales)} rows into {DUCKDB_PATH}")
+    tables = fetch_all()
+    load_raw(tables, DUCKDB_PATH)
+    for name, df in tables.items():
+        print(f"{name}: {len(df)} rows")
+    print(f"Loaded into {DUCKDB_PATH}")

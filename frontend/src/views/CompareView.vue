@@ -11,18 +11,20 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { computed, onMounted } from "vue";
+import { regionLineChart, trendPeriod } from "../charts";
 import EChart from "../components/EChart.vue";
 import EmptyState from "../components/EmptyState.vue";
 import ErrorAlert from "../components/ErrorAlert.vue";
 import FilterBar from "../components/FilterBar.vue";
 import LoadingSpinner from "../components/LoadingSpinner.vue";
-import { useTrendChart } from "../composables/useTrendChart";
 import { formatPct } from "../format";
 import { useHousingStore } from "../stores/housing";
 
 const store = useHousingStore();
 onMounted(store.fetchTrends);
 
-const chartOption = useTrendChart((p) => p.yoy_pct_change, formatPct, true);
+const chartOption = computed(() =>
+  regionLineChart(store.trends, trendPeriod, (p) => p.yoy_pct_change, formatPct, { zeroLine: true })
+);
 </script>

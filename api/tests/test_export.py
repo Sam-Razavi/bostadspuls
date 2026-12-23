@@ -8,15 +8,20 @@ from app.export import export
 
 
 def test_export_matches_api(client, tmp_path):
-    files = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in export(tmp_path)}
+    names = set(export(tmp_path))
 
-    assert set(files) == {
-        "regions",
+    def file(name: str):
+        return json.loads((tmp_path / f"{name}.json").read_text(encoding="utf-8"))
+
+    assert {n for n in names if n.startswith("trends-")} == {
         "trends-house-quarter",
         "trends-house-year",
         "trends-apartment-year",
         "trends-holiday_home-year",
     }
-    assert files["regions"] == client.get("/regions").json()
+    assert file("counties") == client.get("/regions").json()
+    assert file("municipalities") == client.get("/regions?level=municipality").json()
     params = {"property_type": "house", "period_type": "quarter"}
-    assert files["trends-house-quarter"] == client.get("/trends", params=params).json()
+    assert file("trends-house-quarter") == client.get("/trends", params=params).json()
+    houses = [r for r in file("municipalities/0980") if r["property_type"] == "house"]
+    assert houses == client.get("/trends?region_code=0980").json()

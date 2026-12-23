@@ -25,6 +25,17 @@ const router = createRouter({
       component: () => import("../views/MapView.vue"),
     },
     {
+      path: "/municipalities",
+      name: "municipalities",
+      component: () => import("../views/MunicipalitiesView.vue"),
+    },
+    {
+      path: "/municipalities/:code",
+      name: "municipality",
+      component: () => import("../views/MunicipalityView.vue"),
+      props: true,
+    },
+    {
       path: "/distribution",
       name: "distribution",
       component: () => import("../views/DistributionView.vue"),

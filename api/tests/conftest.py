@@ -14,12 +14,12 @@ import pytest
 from app.config import settings
 from app.limiter import limiter
 from app.main import app
-from bostadspuls_ingest.scb import SALES_TABLES, parse_sales
-from bostadspuls_ingest.warehouse import load_sales
+from bostadspuls_ingest.scb import SALES_TABLES, parse_regions, parse_sales
+from bostadspuls_ingest.warehouse import load_raw
 from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURE = ROOT / "ingestion" / "tests" / "fixtures" / "scb_sales.json"
+FIXTURE = ROOT / "ingestion" / "tests" / "fixtures" / "scb.json"
 
 
 @pytest.fixture(scope="session")
@@ -27,7 +27,15 @@ def warehouse(tmp_path_factory) -> Path:
     tmp = tmp_path_factory.mktemp("warehouse")
     path = tmp / "test.duckdb"
     responses = json.loads(FIXTURE.read_text(encoding="utf-8"))
-    load_sales(pl.concat(parse_sales(t, responses[t.path]) for t in SALES_TABLES), path)
+    load_raw(
+        {
+            "scb_regions": parse_regions(responses["regions"]),
+            "scb_property_sales": pl.concat(
+                parse_sales(t, responses[t.path]) for t in SALES_TABLES
+            ),
+        },
+        path,
+    )
 
     dbt = shutil.which("dbt", path=str(Path(sys.executable).parent))
     assert dbt, 'dbt is missing: pip install -e ".[dev,api,dbt]"'

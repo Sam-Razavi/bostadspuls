@@ -20,9 +20,15 @@ NATIONAL_REGION = "00"
 REGION_CODES = {NATIONAL_REGION: "SE", **COUNTY_CODE_MAP}
 REGION_NAMES = {"SE": "Sweden", **COUNTY_NAMES}
 
+REGIONS_SCHEMA = {
+    "region_code": pl.String,  # SE, SE-AB (county) or 0180 (municipality)
+    "region_name": pl.String,
+    "region_level": pl.String,
+    "county_code": pl.String,
+}
+
 SALES_SCHEMA = {
     "region_code": pl.String,
-    "county": pl.String,
     "property_type": pl.String,
     "period_type": pl.String,
     "period": pl.String,
@@ -41,6 +47,7 @@ class SalesTable:
     contents: dict[str, str]  # SCB ContentsCode -> our column
     property_type: str | None = None  # fixed type, when the table covers only one
     property_types: dict[str, str] = field(default_factory=dict)  # Fastighetstyp -> our type
+    municipalities: bool = False  # whether the table also covers municipalities
 
 
 SALES_TABLES = (
@@ -54,6 +61,7 @@ SALES_TABLES = (
         path="BO/BO0501/BO0501B/FastprisSHRegionAr",
         period_type="year",
         property_types={"220": "house", "221": "holiday_home"},
+        municipalities=True,
         contents={"BO0501C1": "sales_count", "BO0501C2": "avg_price_ksek"},
     ),
     SalesTable(
@@ -75,17 +83,30 @@ def _is_transient(exc: BaseException) -> bool:
     return isinstance(exc, httpx.TransportError)
 
 
-def build_query(table: SalesTable) -> dict[str, Any]:
-    """Build a PxWeb query for all counties plus the whole country, all periods."""
+def build_query(selections: dict[str, list[str]]) -> dict[str, Any]:
+    """Build a PxWeb query. ["*"] selects every value of a variable."""
+    return {
+        "query": [
+            {
+                "code": code,
+                "selection": {"filter": "all" if values == ["*"] else "item", "values": values},
+            }
+            for code, values in selections.items()
+        ],
+        "response": {"format": "json"},
+    }
 
-    def item(code: str, values: list[str]) -> dict[str, Any]:
-        return {"code": code, "selection": {"filter": "item", "values": values}}
 
-    query = [item("Region", list(REGION_CODES)), item("ContentsCode", list(table.contents))]
+def sales_query(table: SalesTable) -> dict[str, Any]:
+    """Query every region and period we use from a sales table."""
+    selections = {
+        "Region": ["*"] if table.municipalities else list(REGION_CODES),
+        "ContentsCode": list(table.contents),
+        "Tid": ["*"],
+    }
     if table.property_types:
-        query.append(item("Fastighetstyp", list(table.property_types)))
-    query.append({"code": "Tid", "selection": {"filter": "all", "values": ["*"]}})
-    return {"query": query, "response": {"format": "json"}}
+        selections["Fastighetstyp"] = list(table.property_types)
+    return build_query(selections)
 
 
 @retry(
@@ -94,9 +115,12 @@ def build_query(table: SalesTable) -> dict[str, Any]:
     wait=wait_exponential(multiplier=1, min=2, max=30),
     reraise=True,
 )
-def fetch_table(table: SalesTable, client: httpx.Client) -> dict[str, Any]:
-    """POST the query for one table and return the JSON response."""
-    resp = client.post(f"{SCB_BASE_URL}/{table.path}", json=build_query(table))
+def fetch_table(
+    client: httpx.Client, path: str, query: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Return a table's data, or its metadata when no query is given."""
+    url = f"{SCB_BASE_URL}/{path}"
+    resp = client.post(url, json=query) if query else client.get(url)
     resp.raise_for_status()
     return resp.json()
 
@@ -123,6 +147,26 @@ def _to_float(value: str) -> float | None:
         return None
 
 
+def normalise_region(scb_code: pl.Expr) -> pl.Expr:
+    """SCB region code -> ISO code for Sweden and counties; municipality codes stay as is."""
+    return scb_code.replace(REGION_CODES).alias("region_code")
+
+
+def parse_regions(metadata: dict[str, Any]) -> pl.DataFrame:
+    """List all regions from a table's metadata, with the county each municipality is in."""
+    region = next(v for v in metadata["variables"] if v["code"] == "Region")
+    rows = []
+    for scb_code, name in zip(region["values"], region["valueTexts"], strict=True):
+        if scb_code == NATIONAL_REGION:
+            rows.append(("SE", REGION_NAMES["SE"], "country", None))
+        elif len(scb_code) == 2:
+            code = COUNTY_CODE_MAP[scb_code]
+            rows.append((code, REGION_NAMES[code], "county", code))
+        else:
+            rows.append((scb_code, name, "municipality", COUNTY_CODE_MAP[scb_code[:2]]))
+    return pl.DataFrame(rows, schema=REGIONS_SCHEMA, orient="row")
+
+
 def parse_sales(table: SalesTable, data: dict[str, Any]) -> pl.DataFrame:
     """Parse one table's response into the shared SALES_SCHEMA layout."""
     df = parse_scb_response(data).rename({"Tid": "period", **table.contents})
@@ -132,18 +176,20 @@ def parse_sales(table: SalesTable, data: dict[str, Any]) -> pl.DataFrame:
         property_type = pl.lit(table.property_type)
     if "median_price_ksek" not in df.columns:
         df = df.with_columns(pl.lit(None).alias("median_price_ksek"))
-    return (
-        df.with_columns(
-            pl.col("Region").replace_strict(REGION_CODES).alias("region_code"),
-            property_type.alias("property_type"),
-            pl.lit(table.period_type).alias("period_type"),
-        )
-        .with_columns(pl.col("region_code").replace_strict(REGION_NAMES).alias("county"))
-        .select(pl.col(name).cast(dtype) for name, dtype in SALES_SCHEMA.items())
-    )
+    return df.with_columns(
+        normalise_region(pl.col("Region")),
+        property_type.alias("property_type"),
+        pl.lit(table.period_type).alias("period_type"),
+    ).select(pl.col(name).cast(dtype) for name, dtype in SALES_SCHEMA.items())
 
 
-def fetch_sales() -> pl.DataFrame:
-    """Fetch every configured SCB table and combine them."""
+def fetch_all() -> dict[str, pl.DataFrame]:
+    """Fetch everything from SCB: one DataFrame per raw table."""
     with httpx.Client(timeout=60) as client:
-        return pl.concat(parse_sales(t, fetch_table(t, client)) for t in SALES_TABLES)
+        regions_source = next(t for t in SALES_TABLES if t.municipalities)
+        return {
+            "scb_regions": parse_regions(fetch_table(client, regions_source.path)),
+            "scb_property_sales": pl.concat(
+                parse_sales(t, fetch_table(client, t.path, sales_query(t))) for t in SALES_TABLES
+            ),
+        }

@@ -21,7 +21,7 @@ def test_quarterly_trend_for_one_county(client):
     rows = client.get("/trends?period_type=quarter&region_code=SE-AB").json()
     assert [r["period_start"] for r in rows][-1] == "2025-10-01"
     assert len(rows) == 8
-    assert all(r["county"] == "Stockholms län" for r in rows)
+    assert all(r["region_name"] == "Stockholms län" for r in rows)
     first_quarter = next(r for r in rows if r["period_start"] == "2025-01-01")
     assert first_quarter["avg_price_sek"] == 6_984_000
 
@@ -36,7 +36,7 @@ def test_yoy_matches_prices(client):
 
 def test_regions_are_ranked_and_exclude_sweden(client):
     rows = client.get("/regions?property_type=house").json()
-    assert [r["price_rank"] for r in rows] == [1, 2, 3, 4]
+    assert [r["price_rank"] for r in rows] == [1, 2]
     assert rows[0]["region_code"] == "SE-AB"
     assert "SE" not in {r["region_code"] for r in rows}
 
@@ -44,6 +44,29 @@ def test_regions_are_ranked_and_exclude_sweden(client):
 def test_region_lists_each_property_type(client):
     rows = client.get("/regions/SE-I").json()
     assert {r["property_type"] for r in rows} == {"house", "apartment", "holiday_home"}
+
+
+def test_municipality_trend(client):
+    rows = client.get("/trends?region_code=0980").json()
+    assert {r["region_name"] for r in rows} == {"Gotland"}
+    assert rows[0]["county_code"] == "SE-I"
+
+
+def test_trends_without_region_leave_out_municipalities(client):
+    levels = {r["region_level"] for r in client.get("/trends").json()}
+    assert levels == {"country", "county"}
+
+
+def test_municipalities_are_ranked_separately(client):
+    rows = client.get("/regions?level=municipality&property_type=house").json()
+    assert {r["region_level"] for r in rows} == {"municipality"}
+    assert [r["price_rank"] for r in rows] == list(range(1, len(rows) + 1))
+
+
+def test_no_yearly_change_from_a_handful_of_sales(client):
+    rows = client.get("/regions?level=municipality&property_type=holiday_home").json()
+    few = [r for r in rows if r["sales_count"] < 10]
+    assert few and all(r["yoy_pct_change"] is None for r in few)
 
 
 def test_unknown_region(client):

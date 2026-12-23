@@ -48,9 +48,9 @@ export const useHousingStore = defineStore("housing", () => {
   }
 
   const fetchRegions = () =>
-    load(() => api.regions(propertyType.value), (rows) => (regions.value = rows));
+    load(() => api.regions("county", propertyType.value), (rows) => (regions.value = rows));
 
-  const fetchAllRegions = () => load(() => api.regions(), (rows) => (regions.value = rows));
+  const fetchAllRegions = () => load(() => api.regions("county"), (rows) => (regions.value = rows));
 
   return {
     propertyType,
